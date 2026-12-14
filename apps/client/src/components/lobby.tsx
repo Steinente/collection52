@@ -16,6 +16,7 @@ import type {
   SkatGameView,
 } from "../models";
 import { socket } from "../socket";
+import { playerTurnOrder } from "../player-turn-order";
 import { useConfirmation, useConfirmationChoice } from "./confirmation-dialog";
 import {
   DurakBoard,
@@ -92,6 +93,16 @@ export function LobbyView({
   const copyFeedbackTimer = useRef<number | undefined>(undefined);
   const isHost = lobby.hostId === playerId;
   const me = game?.players.find((p) => p.id === playerId);
+  const turnOrder = game ? playerTurnOrder(game) : undefined;
+  const orderedPlayers =
+    turnOrder?.orderedIds.flatMap((id) => {
+      const player = lobby.players.find((p) => p.id === id);
+      return player ? [player] : [];
+    }) ?? [];
+  const players = [
+    ...orderedPlayers,
+    ...lobby.players.filter((p) => !orderedPlayers.includes(p)),
+  ];
   const enoughPlayers =
     lobby.gameId === "spades"
       ? lobby.players.length === 4
@@ -273,24 +284,43 @@ export function LobbyView({
         )}
       </section>
       <section
-        className="players panel compact"
+        className={`players panel compact${turnOrder ? " has-turn-order" : ""}`}
         aria-labelledby="players-title"
       >
-        <h2 id="players-title">{t("playerList")}</h2>
+        <h2 id="players-title">
+          {t(turnOrder ? "turnOrder" : "playerList")}
+          {turnOrder && (
+            <>
+              <span
+                className="player-turn-arrow"
+                data-reversed={turnOrder.direction === -1}
+                aria-hidden="true"
+              />
+              <span className="sr-only">
+                {" "}
+                {t(
+                  turnOrder.direction === -1
+                    ? "turnOrderBackward"
+                    : "turnOrderForward",
+                )}
+              </span>
+            </>
+          )}
+        </h2>
         <ul>
-          {lobby.players.map((p) => {
+          {players.map((p) => {
             const gamePlayer = game?.players.find(
               (player) => player.id === p.id,
             );
+            const knackPlayer =
+              gamePlayer && "swimming" in gamePlayer ? gamePlayer : undefined;
+            const eliminated =
+              gamePlayer && "eliminated" in gamePlayer && gamePlayer.eliminated;
             const handCount = gamePlayer
               ? (gamePlayer.handCount ?? gamePlayer.hand.length)
               : undefined;
-            const knackPlayer =
-              lobby.gameId === "schwimmen"
-                ? (gamePlayer as
-                    | SchwimmenGameView["players"][number]
-                    | undefined)
-                : undefined;
+            const isCurrentTurn =
+              orderedPlayers.includes(p) && turnOrder?.currentId === p.id;
             const lifeDetail = knackPlayer
               ? knackPlayer.eliminated
                 ? t("knackEliminated")
@@ -303,6 +333,11 @@ export function LobbyView({
                 ? t("handCardsCount", { count: handCount })
                 : "",
               lifeDetail,
+              eliminated && !knackPlayer ? t("knackEliminated") : "",
+              gamePlayer && "active" in gamePlayer && !gamePlayer.active
+                ? t("skatSittingOut")
+                : "",
+              isCurrentTurn ? t("turn") : "",
             ].filter(Boolean);
             const accessibleDetailParts = [
               ...visibleDetailParts,
@@ -314,7 +349,8 @@ export function LobbyView({
               <li
                 key={p.id}
                 className={[
-                  knackPlayer?.eliminated ? "eliminated" : "",
+                  eliminated ? "eliminated" : "",
+                  isCurrentTurn ? "current-turn" : "",
                   canKick ? "kickable" : "",
                 ]
                   .filter(Boolean)
@@ -340,7 +376,7 @@ export function LobbyView({
                     className={`player-presence ${p.connected ? "online" : p.detached ? "away" : "offline"}`}
                   />
                 </span>
-                <span aria-hidden="true">
+                <span className="player-details" aria-hidden="true">
                   <strong>{p.name}</strong>
                   {details && <small>{details}</small>}
                 </span>

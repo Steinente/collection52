@@ -253,7 +253,7 @@ select {
   border-bottom: 1px solid var(--border);
 }
 .lobby-list li div,
-.players li span:last-child {
+.players li .player-details {
   display: grid;
 }
 .lobby-list span {

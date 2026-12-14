@@ -7,6 +7,7 @@ import {
 } from "@collection52/shared";
 import { suitSymbols } from "../client-config";
 import type { DurakGameView } from "../models";
+import { durakThrower } from "../player-turn-order";
 import {
   CardFace,
   HandSortControls,
@@ -44,26 +45,7 @@ export function DurakBoard({
       suit: t(`suit_${card.suit}`),
       rank: t(`rank_${card.rank}`, { defaultValue: card.rank }),
     });
-  const defenderIndex = game.players.findIndex((p) => p.id === game.defenderId);
-  const circular = [
-    ...game.players.slice(defenderIndex + 1),
-    ...game.players.slice(0, defenderIndex),
-  ];
-  const original = game.players.find((p) => p.id === game.roundAttackerId);
-  const eligible = [
-    original,
-    ...circular.filter((p) => p.id !== original?.id),
-  ].filter((p): p is NonNullable<typeof p> =>
-    Boolean(
-      p &&
-        !p.eliminated &&
-        p.id !== game.defenderId &&
-        (p.handCount ?? p.hand.length) > 0,
-    ),
-  );
-  const expectedThrower = eligible.find(
-    (p) => !game.passedPlayerIds.includes(p.id),
-  );
+  const expectedThrower = durakThrower(game);
   const isActive = Boolean(me?.connected && !me.eliminated);
   const canAttack =
     isActive &&

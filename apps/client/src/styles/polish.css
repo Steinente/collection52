@@ -497,6 +497,12 @@ button:disabled {
   font-size: 0.68rem;
   line-height: 1.15;
 }
+.players.compact li.kickable .player-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.35rem;
+}
 .game-board {
   grid-template-columns: minmax(210px, 0.58fr) minmax(0, 2fr);
   gap: 0.75rem;
@@ -625,6 +631,51 @@ button:disabled {
   position: relative;
   padding-right: 1.15rem;
 }
+.players.compact li.current-turn {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
+}
+.player-turn-arrow {
+  position: relative;
+  display: block;
+  height: 0.65rem;
+  margin-top: 0.15rem;
+  color: var(--accent);
+  transition: transform 220ms ease;
+}
+.player-turn-arrow::before,
+.player-turn-arrow::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+}
+.player-turn-arrow::before {
+  inset-inline: 0 0.1rem;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: translateY(-50%);
+}
+.player-turn-arrow::after {
+  right: 1px;
+  box-sizing: border-box;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: solid currentColor;
+  border-width: 3px 3px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+.player-turn-arrow[data-reversed="true"] {
+  transform: rotate(180deg);
+}
+.reduce-motion .player-turn-arrow {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-turn-arrow {
+    transition: none;
+  }
+}
 @media (max-width: 760px) {
   .lobby-heading.in-game {
     margin-bottom: 0.55rem;
@@ -652,6 +703,9 @@ button:disabled {
   }
   .players.compact li {
     flex: 0 0 auto;
+  }
+  .players.compact.has-turn-order ul {
+    overflow: visible;
   }
   .game-board {
     grid-template-columns: 1fr;
