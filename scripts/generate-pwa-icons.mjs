@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const sourcePath = new URL(
@@ -24,9 +25,10 @@ try {
     await page.setContent(
       `<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}img{display:block;width:100%;height:100%}</style><img src="${source}" alt="">`,
     );
-    await page
-      .locator("img")
-      .screenshot({ path: new URL(name, outputDirectory).pathname.slice(1) });
+    await page.locator("img").screenshot({
+      path: fileURLToPath(new URL(name, outputDirectory)),
+      omitBackground: true,
+    });
     await page.close();
   }
 } finally {
