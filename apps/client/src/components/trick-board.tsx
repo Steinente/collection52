@@ -6,6 +6,7 @@ import { suitSymbols } from "../client-config";
 import { ResponsiveSelect } from "./ui";
 import {
   CardFace,
+  useNewCards,
   HandSortControls,
   SortableHandCard,
   useHandSorting,
@@ -27,6 +28,10 @@ export function TrickBoard({
   sendAction: (action: object) => void;
 }) {
   const { t } = useTranslation();
+  const newTrickCards = useNewCards(
+    game.trick.map(({ card }) => card),
+    `${game.id}:${game.roundNumber}`,
+  );
   const [bid, setBid] = useState(0);
   const me = game.players.find((player) => player.id === playerId)!;
   const current = game.players.find(
@@ -219,7 +224,7 @@ export function TrickBoard({
               <div key={play.playerId} className="trick-play">
                 <span>{playerName(play.playerId)}</span>
                 <div
-                  className="playing-card"
+                  className={`playing-card ${newTrickCards.has(play.card.id) ? "newly-on-table" : ""}`}
                   role="img"
                   aria-label={cardText(play.card)}
                 >

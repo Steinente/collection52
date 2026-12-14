@@ -151,7 +151,8 @@
 .high-contrast .status-card dt {
   color: var(--text);
 }
-.playing-card.newly-drawn::after {
+.playing-card.newly-drawn::after,
+.newly-on-table::after {
   animation-name: new-hand-card-mark-long;
   animation-duration: 2.5s;
 }

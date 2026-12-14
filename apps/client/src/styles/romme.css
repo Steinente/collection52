@@ -417,7 +417,15 @@
   z-index: 2;
   animation: new-hand-card 1.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.playing-card.newly-drawn::after {
+.newly-on-table:not(.defense) {
+  position: relative;
+}
+.playing-card.newly-on-table:disabled {
+  opacity: 1;
+  filter: none;
+}
+.playing-card.newly-drawn::after,
+.newly-on-table::after {
   content: "✦";
   position: absolute;
   z-index: 3;

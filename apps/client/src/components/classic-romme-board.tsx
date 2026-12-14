@@ -12,7 +12,7 @@ import {
   HandSortControls,
   SortableHandCard,
   useHandSorting,
-  useNewHandCards,
+  useNewCards,
 } from "./cards";
 
 export function ClassicRommeBoard({
@@ -38,8 +38,17 @@ export function ClassicRommeBoard({
   );
   const canAct = game.phase === "playing" && game.currentPlayerId === playerId;
   const top = game.discard.at(-1);
+  const newDiscard = useNewCards(
+    game.discard,
+    `${game.id}:${game.roundNumber}`,
+    game.discardCount,
+  );
   const handSorting = useHandSorting(me?.hand ?? []);
-  const newCardIds = useNewHandCards(me?.hand ?? [], game.id);
+  const newCardIds = useNewCards(me?.hand ?? [], game.id);
+  const newMeldCards = useNewCards(
+    game.melds.flatMap((meld) => meld.cards),
+    `${game.id}:${game.roundNumber}`,
+  );
   useEffect(() => {
     setSelected([]);
     setGroups([]);
@@ -184,7 +193,7 @@ export function ClassicRommeBoard({
                   <div>
                     {meld.cards.map((card) => (
                       <span
-                        className="romme-table-card"
+                        className={`romme-table-card ${newMeldCards.has(card.id) ? "newly-on-table" : ""}`}
                         key={card.id}
                         role="img"
                         aria-label={cardText(card)}
@@ -239,7 +248,8 @@ export function ClassicRommeBoard({
           <p className="eyebrow">{t("rommeDiscard")}</p>
           {top && (
             <span
-              className={`romme-table-card ${game.discardCount > 1 ? "stacked" : ""}`}
+              key={top.id}
+              className={`romme-table-card ${game.discardCount > 1 ? "stacked" : ""} ${newDiscard.has(top.id) ? "newly-on-table" : ""}`}
               role="img"
               aria-label={cardText(top)}
             >

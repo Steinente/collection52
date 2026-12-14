@@ -184,35 +184,44 @@ export function SortableHandCard({
   );
 }
 
-export function useNewHandCards(
+export function useNewCards(
   cards: readonly { id: string }[],
-  gameId: string,
+  scope: string,
+  pileSize?: number,
 ) {
-  const signature = cards.map((card) => card.id).join("|");
   const previous = useRef({
-    gameId,
+    scope,
+    pileSize,
     ids: new Set(cards.map((card) => card.id)),
   });
   const timer = useRef<number | undefined>(undefined);
   const [newCardIds, setNewCardIds] = useState<Set<string>>(() => new Set());
   useEffect(() => {
     const currentIds = new Set(cards.map((card) => card.id));
-    if (previous.current.gameId !== gameId) {
-      previous.current = { gameId, ids: currentIds };
+    const before = previous.current;
+    previous.current = { scope, pileSize, ids: currentIds };
+    if (before.scope !== scope) {
+      window.clearTimeout(timer.current);
       setNewCardIds(new Set());
       return;
     }
+    // Taking the top discard can reveal a card that was already on the pile.
+    if (
+      pileSize !== undefined &&
+      before.pileSize !== undefined &&
+      pileSize < before.pileSize
+    )
+      return;
     const additions = cards
-      .filter((card) => !previous.current.ids.has(card.id))
+      .filter((card) => !before.ids.has(card.id))
       .map((card) => card.id);
-    previous.current = { gameId, ids: currentIds };
     if (!additions.length) return;
     window.clearTimeout(timer.current);
     setNewCardIds(new Set(additions));
     timer.current = window.setTimeout(() => setNewCardIds(new Set()), 2500);
-  }, [cards, gameId, signature]);
+  }, [cards, scope, pileSize]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  return newCardIds;
+  return previous.current.scope === scope ? newCardIds : new Set<string>();
 }
 
 export function HandSortControls({

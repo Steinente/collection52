@@ -8,7 +8,7 @@ import {
   HandSortControls,
   SortableHandCard,
   useHandSorting,
-  useNewHandCards,
+  useNewCards,
 } from "./cards";
 
 export function MauMauBoard({
@@ -31,13 +31,14 @@ export function MauMauBoard({
     (player) => player.id === game.currentPlayerId,
   );
   const topCard = game.discard.at(-1);
+  const newDiscard = useNewCards(game.discard, game.id, game.discardCount);
   const selectedCard = me?.hand.find((card) => card.id === selected[0]);
   const canAct =
     game.phase === "playing" &&
     current?.id === playerId &&
     Boolean(me?.connected);
   const handSorting = useHandSorting(me?.hand ?? []);
-  const newCardIds = useNewHandCards(me?.hand ?? [], game.id);
+  const newCardIds = useNewCards(me?.hand ?? [], game.id);
   const cardText = (card: Card) =>
     t("card", {
       suit: t(`suit_${card.suit}`),
@@ -142,7 +143,8 @@ export function MauMauBoard({
         <div className="mau-mau-piles">
           {topCard && (
             <div
-              className={`mau-mau-discard-card ${game.discardCount > 1 ? "stacked" : ""}`}
+              key={topCard.id}
+              className={`mau-mau-discard-card ${game.discardCount > 1 ? "stacked" : ""} ${newDiscard.has(topCard.id) ? "newly-on-table" : ""}`}
               role="img"
               aria-label={cardText(topCard)}
             >

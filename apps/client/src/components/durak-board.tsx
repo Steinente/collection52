@@ -13,7 +13,7 @@ import {
   HandSortControls,
   SortableHandCard,
   useHandSorting,
-  useNewHandCards,
+  useNewCards,
 } from "./cards";
 
 export function DurakBoard({
@@ -39,7 +39,13 @@ export function DurakBoard({
   const playerName = (id: string) =>
     game.players.find((p) => p.id === id)?.name ?? "";
   const handSorting = useHandSorting(me?.hand ?? []);
-  const newCardIds = useNewHandCards(me?.hand ?? [], game.id);
+  const newCardIds = useNewCards(me?.hand ?? [], game.id);
+  const newTableCards = useNewCards(
+    game.table.flatMap(({ attack, defense }) =>
+      defense ? [attack, defense] : [attack],
+    ),
+    game.id,
+  );
   const cardText = (card: Card) =>
     t("card", {
       suit: t(`suit_${card.suit}`),
@@ -170,7 +176,7 @@ export function DurakBoard({
               return (
                 <li key={pair.attack.id}>
                   <button
-                    className={`playing-card ${activeTarget === pair.attack.id ? "selected" : ""}`}
+                    className={`playing-card ${activeTarget === pair.attack.id ? "selected" : ""} ${newTableCards.has(pair.attack.id) ? "newly-on-table" : ""}`}
                     disabled={!playable}
                     aria-pressed={activeTarget === pair.attack.id}
                     onClick={() =>
@@ -188,7 +194,7 @@ export function DurakBoard({
                   </button>
                   {pair.defense && (
                     <div
-                      className="playing-card defense"
+                      className={`playing-card defense ${newTableCards.has(pair.defense.id) ? "newly-on-table" : ""}`}
                       role="img"
                       aria-label={cardText(pair.defense)}
                     >

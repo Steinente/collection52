@@ -11,7 +11,7 @@ import {
   HandSortControls,
   SortableHandCard,
   useHandSorting,
-  useNewHandCards,
+  useNewCards,
 } from "./cards";
 
 export function SchwimmenRoundResultPanel({
@@ -125,7 +125,11 @@ export function SchwimmenBoard({
   const playerName = (id?: string) =>
     game.players.find((player) => player.id === id)?.name ?? "";
   const handSorting = useHandSorting(me?.hand ?? []);
-  const newCardIds = useNewHandCards(me?.hand ?? [], game.id);
+  const newCardIds = useNewCards(me?.hand ?? [], game.id);
+  const newCenterCards = useNewCards(
+    game.center,
+    `${game.id}:${game.roundNumber}`,
+  );
   const cardText = (card: Card) =>
     t("card", {
       suit: t(`suit_${card.suit}`),
@@ -204,7 +208,7 @@ export function SchwimmenBoard({
           {game.center.map((card, index) => (
             <button
               key={card.id}
-              className={`playing-card ${target === card.id ? "selected" : ""}`}
+              className={`playing-card ${target === card.id ? "selected" : ""} ${newCenterCards.has(card.id) ? "newly-on-table" : ""}`}
               disabled={!canAct}
               aria-pressed={target === card.id}
               aria-label={t("knackCenterCard", {

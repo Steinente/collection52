@@ -11,6 +11,7 @@ import { suitSymbols } from "../client-config";
 import { ResponsiveSelect } from "./ui";
 import {
   CardFace,
+  useNewCards,
   HandSortControls,
   SortableHandCard,
   useHandSorting,
@@ -30,6 +31,10 @@ export function SkatBoard({
   sendAction: (action: object) => void;
 }) {
   const { t } = useTranslation();
+  const newTrickCards = useNewCards(
+    game.trick.map(({ card }) => card),
+    `${game.id}:${game.dealNumber}`,
+  );
   const me = game.players.find((candidate) => candidate.id === playerId)!;
   const current = game.players.find(
     (candidate) => candidate.id === game.currentPlayerId,
@@ -238,7 +243,7 @@ export function SkatBoard({
               <div key={play.playerId} className="trick-play">
                 <span>{playerName(play.playerId)}</span>
                 <div
-                  className="playing-card"
+                  className={`playing-card ${newTrickCards.has(play.card.id) ? "newly-on-table" : ""}`}
                   role="img"
                   aria-label={cardText(play.card)}
                 >

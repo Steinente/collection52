@@ -7,7 +7,7 @@ import {
   HandSortControls,
   SortableHandCard,
   useHandSorting,
-  useNewHandCards,
+  useNewCards,
 } from "./cards";
 
 export function GinRommeBoard({
@@ -29,10 +29,15 @@ export function GinRommeBoard({
     (player) => player.id === game.currentPlayerId,
   );
   const top = game.discard.at(-1);
+  const newDiscard = useNewCards(
+    game.discard,
+    `${game.id}:${game.roundNumber}`,
+    game.discardCount,
+  );
   const canAct = game.phase === "playing" && game.currentPlayerId === playerId;
   const selectedCard = me?.hand.find((card) => card.id === selected[0]);
   const handSorting = useHandSorting(me?.hand ?? []);
-  const newCardIds = useNewHandCards(me?.hand ?? [], game.id);
+  const newCardIds = useNewCards(me?.hand ?? [], game.id);
   const analysis = analyzeGinHand(me?.hand ?? []);
   const afterDiscard = selectedCard
     ? analyzeGinHand(
@@ -130,7 +135,8 @@ export function GinRommeBoard({
           <p className="eyebrow">{t("rommeDiscard")}</p>
           {top && (
             <span
-              className={`romme-table-card ${game.discardCount > 1 ? "stacked" : ""}`}
+              key={top.id}
+              className={`romme-table-card ${game.discardCount > 1 ? "stacked" : ""} ${newDiscard.has(top.id) ? "newly-on-table" : ""}`}
               role="img"
               aria-label={cardText(top)}
             >

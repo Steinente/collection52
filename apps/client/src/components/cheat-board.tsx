@@ -3,6 +3,7 @@ import type { Card } from "@collection52/shared";
 import type { CheatGameView } from "../models";
 import {
   CardFace,
+  useNewCards,
   HandSortControls,
   SortableHandCard,
   useHandSorting,
@@ -22,6 +23,10 @@ export function CheatBoard({
   sendAction: (action: object) => void;
 }) {
   const { t } = useTranslation();
+  const newRevealedCards = useNewCards(
+    game.lastChallenge?.cards ?? [],
+    game.id,
+  );
   const me = game.players.find((player) => player.id === playerId)!;
   const current = game.players.find(
     (player) => player.id === game.currentPlayerId,
@@ -135,7 +140,7 @@ export function CheatBoard({
               {game.lastChallenge.cards.map((card) => (
                 <div
                   key={card.id}
-                  className="playing-card compact-card"
+                  className={`playing-card compact-card ${newRevealedCards.has(card.id) ? "newly-on-table" : ""}`}
                   role="img"
                   aria-label={cardText(card)}
                 >

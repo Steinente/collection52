@@ -12,7 +12,7 @@ import {
   HandSortControls,
   SortableHandCard,
   useHandSorting,
-  useNewHandCards,
+  useNewCards,
 } from "./cards";
 
 export function CanastaBoard({
@@ -36,8 +36,17 @@ export function CanastaBoard({
   );
   const canAct = game.phase === "playing" && game.currentPlayerId === playerId;
   const top = game.discard.at(-1);
+  const newDiscard = useNewCards(
+    game.discard,
+    `${game.id}:${game.roundNumber}`,
+    game.discardCount,
+  );
   const handSorting = useHandSorting(me?.hand ?? []);
-  const newCardIds = useNewHandCards(me?.hand ?? [], game.id);
+  const newCardIds = useNewCards(me?.hand ?? [], game.id);
+  const newMeldCards = useNewCards(
+    game.melds.flatMap((meld) => meld.cards),
+    `${game.id}:${game.roundNumber}`,
+  );
   const stagedIds = new Set(groups.flatMap((group) => group.cardIds));
   const selectedCards = selected
     .map((id) => me?.hand.find((card) => card.id === id))
@@ -46,9 +55,7 @@ export function CanastaBoard({
     selectedCards.length === selected.length &&
     isValidCanastaMeld(selectedCards);
   const teamIds = [
-    ...new Set(
-      game.players.map((player) => player.teamId).filter(Boolean),
-    ),
+    ...new Set(game.players.map((player) => player.teamId).filter(Boolean)),
   ] as string[];
   const teamName = (teamId?: string) =>
     game.players
@@ -124,7 +131,9 @@ export function CanastaBoard({
         <div className="section-heading">
           <div>
             <p className="eyebrow">{t("canastaScore")}</p>
-            <h2>{t("canastaTarget", { count: game.rules.canastaTargetScore })}</h2>
+            <h2>
+              {t("canastaTarget", { count: game.rules.canastaTargetScore })}
+            </h2>
           </div>
           <span className="knack-stock">🂠 × {game.deckCount}</span>
         </div>
@@ -173,7 +182,7 @@ export function CanastaBoard({
                   <div>
                     {meld.cards.map((card) => (
                       <span
-                        className="romme-table-card"
+                        className={`romme-table-card ${newMeldCards.has(card.id) ? "newly-on-table" : ""}`}
                         key={card.id}
                         role="img"
                         aria-label={cardText(card)}
@@ -210,7 +219,8 @@ export function CanastaBoard({
           <p className="eyebrow">{t("rommeDiscard")}</p>
           {top && (
             <span
-              className={`romme-table-card ${game.discardCount > 1 ? "stacked" : ""}`}
+              key={top.id}
+              className={`romme-table-card ${game.discardCount > 1 ? "stacked" : ""} ${newDiscard.has(top.id) ? "newly-on-table" : ""}`}
               role="img"
               aria-label={cardText(top)}
             >
@@ -334,9 +344,7 @@ export function CanastaBoard({
             <button
               className="primary"
               disabled={!canAct || !game.hasDrawn || !groups.length}
-              onClick={() =>
-                sendAction({ type: "romme:meld", groups })
-              }
+              onClick={() => sendAction({ type: "romme:meld", groups })}
             >
               {t(me?.opened ? "rommeMeld" : "rommeOpen")}
             </button>
