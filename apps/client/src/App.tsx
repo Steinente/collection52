@@ -189,6 +189,19 @@ export function App() {
   const [retainedLobby, setRetainedLobby] = useState<RetainedLobby | undefined>(
     loadRetainedLobby,
   );
+  const [verifiedLobbyCode, setVerifiedLobbyCode] = useState<string>();
+  const checkingMembership =
+    Boolean(retainedLobby && retainedLobby.code !== verifiedLobbyCode) &&
+    !lobby;
+  const forgetRetainedLobby = useCallback((code: string) => {
+    localStorage.removeItem(sessionKey(code));
+    if (loadRetainedLobby()?.code === code)
+      localStorage.removeItem(retainedLobbyStorageKey);
+    setRetainedLobby((saved) => (saved?.code === code ? undefined : saved));
+    setVerifiedLobbyCode((verified) =>
+      verified === code ? undefined : verified,
+    );
+  }, []);
   const [incomingTransferCode, setIncomingTransferCode] = useState(
     initialDeviceTransferCode,
   );
@@ -312,6 +325,17 @@ export function App() {
         if (token)
           socket.emit("lobby:resume", { code, token }, (result) => {
             if (!result.ok) {
+              if (
+                result.error === "lobby_not_found" ||
+                result.error === "invalid_session"
+              ) {
+                forgetRetainedLobby(code);
+                if (invitationCode() === code) {
+                  const url = new URL(location.href);
+                  url.searchParams.delete("lobby");
+                  history.replaceState({}, "", url);
+                }
+              }
               if (lobbyRef.current) setError(result.error ?? "unknown_error");
               setRestoringSession(false);
             } else if (result.playerId) setPlayerId(result.playerId);
@@ -330,6 +354,7 @@ export function App() {
         status: state.status,
       } as const;
       localStorage.setItem(retainedLobbyStorageKey, JSON.stringify(retained));
+      setVerifiedLobbyCode(state.code);
       setRetainedLobby(retained);
       setLobby(state);
       setEvents(state.events);
@@ -415,16 +440,60 @@ export function App() {
       socket.off("game:event", onEvent);
       socket.off("session:transferred", onTransferred);
     };
-  }, []);
+  }, [forgetRetainedLobby]);
 
   useEffect(() => {
-    if (!incomingTransferCode || lobby || deviceTransferMode) return;
+    if (!checkingMembership || !retainedLobby || restoringSession) return;
+    const { code } = retainedLobby;
+    const token = localStorage.getItem(sessionKey(code));
+    if (!token || token.length < 20) {
+      forgetRetainedLobby(code);
+      return;
+    }
+    if (!connected) return;
+    let active = true;
+    socket.emit("lobby:checkMembership", { code, token }, (result) => {
+      if (!active) return;
+      if (result.ok) setVerifiedLobbyCode(code);
+      else if (
+        result.error === "lobby_not_found" ||
+        result.error === "invalid_session"
+      )
+        forgetRetainedLobby(code);
+    });
+    return () => {
+      active = false;
+    };
+  }, [
+    checkingMembership,
+    connected,
+    forgetRetainedLobby,
+    retainedLobby,
+    restoringSession,
+  ]);
+
+  useEffect(() => {
+    if (
+      !incomingTransferCode ||
+      lobby ||
+      deviceTransferMode ||
+      checkingMembership ||
+      restoringSession
+    )
+      return;
     if (retainedLobby) {
       setError("transfer_requires_free_device");
       return;
     }
     setDeviceTransferMode("receive");
-  }, [deviceTransferMode, incomingTransferCode, lobby, retainedLobby]);
+  }, [
+    checkingMembership,
+    deviceTransferMode,
+    incomingTransferCode,
+    lobby,
+    retainedLobby,
+    restoringSession,
+  ]);
 
   useEffect(() => {
     const code = lobby?.code;
@@ -473,11 +542,6 @@ export function App() {
     };
   }, [lobby?.code, playerId]);
 
-  const forgetRetainedLobby = (code: string) => {
-    localStorage.removeItem(sessionKey(code));
-    localStorage.removeItem(retainedLobbyStorageKey);
-    setRetainedLobby(undefined);
-  };
   const remember = (result: Ack) => {
     if (result.ok && result.code && result.token) {
       localStorage.setItem(sessionKey(result.code), result.token);
@@ -745,7 +809,7 @@ export function App() {
           <Suspense fallback={<LoadingState />}>
             <LegalPage kind={legalPage} />
           </Suspense>
-        ) : restoringSession ? (
+        ) : restoringSession || checkingMembership ? (
           <LoadingState />
         ) : lobby ? (
           <Suspense fallback={<LoadingState />}>

@@ -85,6 +85,53 @@ test.afterEach(async () => {
   for (const [code, token] of lobbies) await closeTestLobby(code, token);
 });
 
+test("checks a saved lobby seat before showing it on the home page", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.getByLabel(/Display name|Benutzername/).fill("Anna");
+  await page
+    .getByRole("button", { name: /Create lobby|Lobby erstellen/ })
+    .click();
+  const code = await readLobbyCode(page);
+  await rememberTestLobby(page, code);
+  await page.close();
+
+  const reopened = await context.newPage();
+  await reopened.goto("/");
+  await expect(reopened.locator("#retained-lobby-title")).toBeVisible();
+  await reopened.close();
+
+  await closeTestLobby(code, testLobbySessions.get(code)!);
+  testLobbySessions.delete(code);
+
+  const afterClosure = await context.newPage();
+  await afterClosure.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.querySelector("#retained-lobby-title"))
+        document.documentElement.dataset.savedLobbyShown = "true";
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await afterClosure.goto("/");
+  await expect(
+    afterClosure.getByRole("button", { name: /Create lobby|Lobby erstellen/ }),
+  ).toBeEnabled();
+  await expect(afterClosure.locator("html")).not.toHaveAttribute(
+    "data-saved-lobby-shown",
+    "true",
+  );
+  expect(
+    await afterClosure.evaluate(
+      (lobbyCode) => [
+        localStorage.getItem("c52:retained-lobby"),
+        localStorage.getItem(`c52:session:${lobbyCode}`),
+      ],
+      code,
+    ),
+  ).toEqual([null, null]);
+});
+
 test("home is keyboard-ready and has no detectable WCAG A/AA violations", async ({
   page,
 }, testInfo) => {

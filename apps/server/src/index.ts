@@ -189,6 +189,20 @@ io.on("connection", (socket) => {
       ack(fail(e));
     }
   });
+  socket.on("lobby:checkMembership", (raw, ack) => {
+    try {
+      const { code, token } = z
+        .object({ code: lobbyCodeSchema, token: z.string().min(20) })
+        .parse(raw);
+      const lobby = manager.find(code);
+      if (!lobby) throw new Error("lobby_not_found");
+      if (!manager.playerForToken(lobby, token))
+        throw new Error("invalid_session");
+      ack({ ok: true });
+    } catch (e) {
+      ack(fail(e));
+    }
+  });
   socket.on("lobby:resume", (raw, ack) => {
     try {
       const data = z

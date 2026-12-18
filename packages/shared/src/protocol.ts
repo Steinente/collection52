@@ -302,6 +302,10 @@ export interface ClientToServerEvents {
   "lobby:create": (data: unknown, ack: (result: AckResult) => void) => void;
   "lobby:join": (data: unknown, ack: (result: AckResult) => void) => void;
   "lobby:resume": (data: unknown, ack: (result: AckResult) => void) => void;
+  "lobby:checkMembership": (
+    data: unknown,
+    ack: (result: AckResult) => void,
+  ) => void;
   "lobby:detach": (ack: (result: AckResult) => void) => void;
   "lobby:leave": (data: unknown, ack: (result: AckResult) => void) => void;
   "lobby:kick": (data: unknown, ack: (result: AckResult) => void) => void;
